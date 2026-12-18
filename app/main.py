@@ -8,7 +8,6 @@ import argparse
 import logging
 import os
 import sys
-import traceback
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -21,6 +20,7 @@ if _project_root not in sys.path:
 import torch
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import (
     BASE_DIR,
@@ -37,6 +37,7 @@ if str(CODEFORMER_CODE_DIR) not in sys.path:
 from basicsr.utils.registry import ARCH_REGISTRY
 from app.routes.health import router as health_router
 from app.routes.faceswap import router as faceswap_router
+from app.routes.live_sessions import router as live_sessions_router
 from app.services.face_analyzer import get_face_analyser
 from app.services.face_swap_service import (
     init_legacy_swapper,
@@ -192,9 +193,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("LIVE_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["POST", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
 # Register routes
 app.include_router(health_router)
 app.include_router(faceswap_router)
+app.include_router(live_sessions_router)
 
 
 # ---------------------------------------------------------------------------
@@ -210,7 +225,7 @@ async def not_found_handler(request: Request, exc: Exception) -> JSONResponse:
         content={
             "status": "error",
             "msg": f"{request.url.path} not found",
-            "detail": str(exc),
+            "detail": "The requested endpoint does not exist.",
         },
     )
 
@@ -223,7 +238,7 @@ async def internal_error_handler(request: Request, exc: Exception) -> JSONRespon
         content={
             "status": "error",
             "msg": "Internal Server Error",
-            "detail": str(exc),
+            "detail": "The server could not complete the request.",
         },
     )
 
@@ -236,8 +251,8 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
         status_code=500,
         content={
             "status": "error",
-            "msg": str(exc),
-            "detail": traceback.format_exc(),
+            "msg": "Internal Server Error",
+            "detail": "The server could not complete the request.",
         },
     )
 

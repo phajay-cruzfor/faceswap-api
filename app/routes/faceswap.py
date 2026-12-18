@@ -1,7 +1,6 @@
 """Face swap endpoints: async queue mode and synchronous mode."""
 
 import logging
-import traceback
 
 from fastapi import APIRouter, Request, HTTPException
 
@@ -119,7 +118,7 @@ async def faceswap_sync(
         return SyncFaceSwapResponse(
             status="error",
             msg="Face swap failed",
-            detail=str(exc) + "\n" + traceback.format_exc(),
+            detail="The image could not be processed. Check the server logs using the request timestamp.",
         )
     finally:
         clean_up_temporary_files(source_path, target_path)
