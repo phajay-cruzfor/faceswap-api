@@ -4,7 +4,17 @@ The fork exposes a dedicated authenticated streaming route backed by the already
 
 ## Configuration
 
-Set the same secret used by the web control plane. It must be at least 32 characters:
+Copy `.env.example` to `.env`, replace the model path and placeholders, then load it before starting the server:
+
+```bash
+cp .env.example .env
+set -a; source .env; set +a
+nvidia-smi
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
+python live_faceswap.py
+```
+
+The main settings are:
 
 ```bash
 export REACTOR_SHARED_SECRET='use-a-random-32-character-or-longer-secret'
